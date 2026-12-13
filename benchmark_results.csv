@@ -1,0 +1,5 @@
+SizeLabel,TargetTokens,ActualTokens,OperationCount,Runs,RD_AvgTime_ms,SY_AvgTime_ms,RD_PeakMem_KB,SY_PeakMem_KB,ResultsMatch,RD_Status,SY_Status
+Small,10,11,5,50,0.0010,0.0017,0.56,4.93,True,OK,OK
+Medium,100,101,41,30,0.0047,0.0082,4.50,11.49,True,OK,OK
+Large,1000,1001,412,20,0.0474,0.0782,36.00,63.99,True,OK,OK
+Stress,5000,5001,2090,10,0.2424,0.4100,288.00,483.99,True,OK,OK

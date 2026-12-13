@@ -1,0 +1,433 @@
+================================================================================
+DSA-II PROJECT VIVA GUIDE & PRESENTATION — CASE STUDY NO. 194
+================================================================================
+Project Title : Expression Evaluation with Operator Precedence
+Subject       : Data Structures and Algorithms II (DSA-2)
+Topic         : Stacks and Parsing
+Language      : C++17 (Standard Library Only)
+
+--------------------------------------------------------------------------------
+1. CASE STUDY OVERVIEW, PROBLEM STATEMENT & OBJECTIVES
+--------------------------------------------------------------------------------
+What Is This Case Study About?
+Case Study No. 194 focuses on using Stacks and Parsing to evaluate arithmetic
+expressions written in standard human-readable (infix) form.
+
+Problem Statement:
+Build a C++17 terminal calculator that evaluates arithmetic expressions
+containing:
+  - Integer and decimal numbers
+  - Binary operators: +, -, *, /
+  - Unary operators: + and - (e.g., -5 * 2, 5 + -2, --5, -(5 + 2))
+  - Nested parentheses: ( )
+
+The calculator must follow operator precedence and associativity rules, reject
+malformed expressions with clear error messages, and work WITHOUT any external
+parser library or eval().
+
+Why Is This Project Needed?
+Humans write math in infix notation (e.g., 10 + 5 * 2). A naive left-to-right
+scan evaluates (10 + 5) * 2 = 30, which is wrong because * has higher precedence
+than + (10 + 10 = 20). Compilers, interpreters, and calculators solve this
+problem using stacks and parsing.
+
+Project Objectives:
+  1. Enforce operator precedence (unary +/- > *, / > +, -) and associativity.
+  2. Implement and compare two classic algorithms: Recursive Descent Parsing
+     and Shunting-Yard + Postfix Evaluation.
+  3. Handle invalid inputs safely using categorized C++ exceptions.
+  4. Validate correctness with automated tests and measure real runtime and
+     heap memory.
+
+--------------------------------------------------------------------------------
+2. COMPLETE PROJECT EXPLANATION (INTERNAL WORKING)
+--------------------------------------------------------------------------------
+Every expression follows this 4-stage pipeline in evaluator.cpp:
+
+  1. Input:
+     The user enters a string in main.cpp, such as "10 + 5 * 2".
+
+  2. Tokenization — tokenize():
+     Splits the string into a std::vector<std::string> of tokens:
+     {"10", "+", "5", "*", "2"}. Spaces are skipped. Invalid characters (&)
+     or malformed numbers (1.2.3, .) throw TokenizationError.
+
+  3. Evaluation (Two Independent Algorithms):
+     - Recursive Descent (evaluate_recursive_descent): Evaluates the token
+       vector directly in a single pass using recursive grammar functions.
+     - Shunting-Yard (evaluate_shunting_yard): Converts infix tokens to postfix
+       (10 5 2 * +) via infix_to_postfix(), then evaluates the postfix vector
+       via evaluate_postfix().
+
+  4. Output:
+     format_number() normalizes -0.0 to 0, prints whole numbers cleanly as
+     integers, and displays both results alongside the postfix form.
+
+--------------------------------------------------------------------------------
+3. CORE DSA CONCEPTS (WITH SIMPLE EXAMPLES)
+--------------------------------------------------------------------------------
+Stack (LIFO):
+  A Last-In, First-Out data structure (std::stack in C++). Shunting-Yard uses
+  it to temporarily hold operators/parentheses and operands so inner groups and
+  higher-precedence operations run first.
+
+Parsing:
+  Checking whether a sequence of tokens follows grammar rules and computing
+  its value.
+
+Operator Precedence:
+  Determines which operator is evaluated first when two different operators
+  appear together:
+    - Level 3 (Highest): Unary +, - (u+, u-)
+    - Level 2          : *, /
+    - Level 1 (Lowest) : +, -
+  Example: 10 + 5 * 2 -> 5 * 2 runs first -> 10 + 10 = 20.
+
+Associativity:
+  Determines evaluation order when two operators have the SAME precedence:
+    - Left-to-right for binary +, -, *, /:
+        10 - 3 - 2 = (10 - 3) - 2 = 5
+        20 / 5 * 2 = (20 / 5) * 2 = 8
+    - Right-to-left for unary +, -:
+        --5 = -(-5) = 5
+
+Postfix Notation (Reverse Polish Notation / RPN):
+  Operators are placed AFTER their operands, eliminating parentheses and
+  precedence ambiguity:
+    Infix:   10 + 5 * 2
+    Postfix: 10 5 2 * +
+    Evaluation: Push 10, push 5, push 2, apply * (5 * 2 = 10), apply + (20).
+
+Recursive Descent vs. Shunting-Yard:
+  - Recursive Descent is a top-down parser using the C++ call stack and
+    grammar functions (expression -> term -> factor -> number).
+  - Shunting-Yard is a bottom-up stack algorithm using an explicit operator
+    stack, output vector, and operand stack.
+
+--------------------------------------------------------------------------------
+4. C++ CODE, FUNCTIONS & EXECUTION FLOW
+--------------------------------------------------------------------------------
+File Responsibilities:
+  - evaluator.hpp : Declares exceptions (CalculatorError, TokenizationError,
+                    ParsingError, ArithmeticEvalError) and public functions.
+  - evaluator.cpp : Implements tokenization, Recursive Descent, Shunting-Yard,
+                    and format_number().
+  - main.cpp      : Interactive terminal calculator loop using std::getline.
+  - tests.cpp     : 34 automated test cases with PASS/FAIL table.
+  - benchmark.cpp : Runtime (std::chrono::steady_clock), peak heap memory
+                    (operator new/delete tracker), CSV export, and pure-C++
+                    SVG chart generation.
+  - Makefile      : Builds calculator, tests, and benchmark with
+                    g++ -std=c++17 -O2 -Wall -Wextra.
+
+Key Functions Explained:
+  - tokenize(expression):
+    Scans characters, groups digits/decimal points, rejects 1.2.3 or invalid
+    characters, and returns std::vector<std::string>.
+  - parse_expression(tokens, pos):
+    Calls parse_term(), loops over + and - with a while loop (left-associative).
+  - parse_term(tokens, pos):
+    Calls parse_factor(), loops over * and /, throws ArithmeticEvalError if
+    divisor is 0.0.
+  - parse_factor(tokens, pos):
+    Handles unary +/- recursively, (expression) (rejecting () and missing ')'),
+    or calls parse_number().
+  - evaluate_recursive_descent(expression):
+    Runs tokenize() + parse_expression() and checks pos == tokens.size() so
+    trailing tokens like "2 + 3 4" are rejected.
+  - infix_to_postfix(tokens):
+    Uses std::stack<std::string>, std::vector<std::string>, and an
+    expect_operand flag to tag unary u+/u- and reject syntax errors like
+    "2 + * 3" or "2 (3 + 1)".
+  - evaluate_postfix(postfix_tokens):
+    Uses std::stack<double>, pops right then left, checks division by zero,
+    and verifies operand_stack.size() == 1.
+
+--------------------------------------------------------------------------------
+5. TIME & SPACE COMPLEXITY COMPARISON
+--------------------------------------------------------------------------------
+Let n = number of tokens and d = maximum nesting depth.
+
+  Metric               | Recursive Descent         | Shunting-Yard + Postfix
+  ---------------------+---------------------------+------------------------------
+  Time Complexity      | O(n) (single pass)        | O(n) (two passes: conv+eval)
+  Auxiliary Heap Space | O(n) (token vector only)  | O(n) (tokens+output+stacks)
+  Call-Stack Space     | O(d) frames (worst O(n))  | O(1)
+  Deep Nesting Limit   | Bounded by OS thread stack| Heap-allocated (deeper OK)
+  Intermediate Form    | None                      | Produces Postfix (RPN)
+
+--------------------------------------------------------------------------------
+6. TESTING, ERROR HANDLING & BENCHMARK RESULTS
+--------------------------------------------------------------------------------
+Automated Testing (./tests):
+  Total: 34 test cases | Passed: 34 | Failed: 0
+  Categories:
+    - Normal (7)   : +, -, *, /, 10 + 5 * 2 = 20, 10 - 3 - 2 = 5, 20 / 5 * 2 = 8
+    - Boundary (9) : 42, 0, -5 * 2 = -10, 5 + -2 = 3, --5 = 5, -(5 + 2) = -7,
+                     +7 + 3 = 10, 3.5 + 2.25 * 2 = 8, ((2 + 3) * (4 - 1)) / 3 = 5
+    - Invalid (15) : Empty/whitespace, 2 & 3, 1.2.3 + 4, . + 5, 2 +, * 5, (),
+                     2 3, 2 (3 + 1), 2 + * 3, (2 + 3, 2 + 3), 5 / 0,
+                     10 / (4 - 2 * 2)
+    - Stress (3)   : 21-term sum (42), alternating +/* (151), depth-50 (10)
+
+Benchmark Results (./benchmark -> benchmark_results.csv):
+  Size   | Tokens | Ops  | RD Time   | SY Time   | RD Heap   | SY Heap   | Match
+  -------+--------+------+-----------+-----------+-----------+-----------+------
+  Small  | 11     | 5    | 0.0010 ms | 0.0017 ms | 0.56 KB   | 4.93 KB   | True
+  Medium | 101    | 41   | 0.0047 ms | 0.0082 ms | 4.50 KB   | 11.49 KB  | True
+  Large  | 1001   | 412  | 0.0474 ms | 0.0782 ms | 36.00 KB  | 63.99 KB  | True
+  Stress | 5001   | 2090 | 0.2424 ms | 0.4100 ms | 288.00 KB | 483.99 KB | True
+
+  Generated Graphs: runtime_comparison.svg and memory_comparison.svg
+
+  Observation:
+  Recursive Descent is ~41-43% faster and uses ~40-60% less heap memory because
+  it evaluates in a single pass without std::stack (std::deque 4 KB block)
+  allocations. Both scale linearly in O(n) time.
+
+--------------------------------------------------------------------------------
+7. PROFESSIONAL 4-SLIDE PRESENTATION
+--------------------------------------------------------------------------------
+SLIDE 1: Problem Statement & Project Overview
+  - Case Study 194: Expression Evaluation with Operator Precedence (C++17).
+  - Goal: Evaluate infix expressions (10 + 5 * 2 -> 20) without eval().
+  - Rules: Precedence (unary +/- > *, / > +, -), associativity, nested ( ),
+    and categorized error handling (TokenizationError, ParsingError,
+    ArithmeticEvalError).
+
+SLIDE 2: Algorithms, Data Structures & Implementation
+  - Tokenizer (tokenize): Converts std::string to std::vector<std::string> O(n).
+  - Recursive Descent (Primary): Grammar hierarchy
+    (expression -> term -> factor -> number) using C++ call stack; single pass.
+  - Shunting-Yard (Alternative): Explicit std::stack<std::string> + output
+    vector to build postfix (10 5 2 * +), then std::stack<double> to evaluate.
+
+SLIDE 3: Testing, Benchmark Results & Graphs
+  - Testing (tests.cpp): 34/34 test cases PASSED (Normal, Boundary, Invalid, Stress).
+  - Benchmarks (benchmark.cpp): Tested from 11 to 5,001 tokens.
+  - Results at 5,001 tokens: RD = 0.2424 ms, 288.00 KB vs SY = 0.4100 ms, 483.99 KB.
+  - Graphs: runtime_comparison.svg and memory_comparison.svg confirm linear O(n).
+
+SLIDE 4: Comparison, Conclusion & Recommendation
+  - Theory: Both algorithms are O(n) time and O(n) space.
+  - Practice: Recursive Descent is faster and uses less heap memory (single pass).
+  - Trade-off: Shunting-Yard avoids call-stack overflow on extreme nesting and
+    produces reusable postfix (RPN) output.
+  - Conclusion: Use Recursive Descent for fast single-pass calculators; use
+    Shunting-Yard when extreme nesting or RPN output is needed.
+
+--------------------------------------------------------------------------------
+8. NATURAL SPEAKING SCRIPT FOR VIVA & PRESENTATION
+--------------------------------------------------------------------------------
+Opening (20 sec):
+  "Good morning/afternoon, sir/ma'am. My DSA-II Case Study is No. 194:
+  Expression Evaluation with Operator Precedence, implemented in C++17 using
+  only the standard library. The goal is to evaluate infix math expressions
+  like 10 + 5 * 2 accurately—handling precedence, associativity, nested
+  parentheses, unary minus, and invalid inputs—without using eval()."
+
+Slide 1 (30 sec):
+  "If we evaluate 10 + 5 * 2 left to right, we get 30 instead of 20. So we need
+  structured parsing. My program supports +, -, *, /, unary +/-, decimals, and
+  parentheses, and separates errors into tokenization, syntax, and arithmetic
+  errors."
+
+Slide 2 (45 sec):
+  "First, tokenize() splits the input string into a vector of tokens. Then I
+  implemented two algorithms. My primary algorithm is Recursive Descent, where
+  parse_expression handles +/-, calls parse_term for */, which calls
+  parse_factor for unary operators and parentheses. Because * and / sit deeper
+  in the grammar, they always run first. My second algorithm is Shunting-Yard,
+  which uses std::stack to convert infix to postfix—for example 10 5 2 * +—and
+  then evaluates it with an operand stack."
+
+Slide 3 & Live Demo (60 sec):
+  "Let me demonstrate in the terminal."
+  [Run: make test -> highlight 34/34 PASS]
+  [Run: make run  -> test 10 + 5 * 2, -(5 + 2), 5 / 0, 2 + * 3]
+  [Show: benchmark_results.csv and the .svg graphs]
+  "Across 11 to 5,001 tokens, both algorithms match 100% and scale linearly in
+  O(n) time."
+
+Slide 4 & Conclusion (25 sec):
+  "In our benchmarks at 5,001 tokens, Recursive Descent is faster (0.2424 ms vs
+  0.4100 ms) and uses less heap memory (288 KB vs 483.99 KB) because it works in
+  one pass. Shunting-Yard is better if we need postfix output or very deep
+  nesting. Thank you, I am ready for your questions."
+
+--------------------------------------------------------------------------------
+9. 40 VIVA QUESTIONS & ANSWERS
+--------------------------------------------------------------------------------
+--- BASIC QUESTIONS (1-15) ---
+
+Q1. What is a stack?
+A1. A LIFO (Last-In, First-Out) linear data structure where push, pop, and top
+    take O(1) time.
+
+Q2. Where is std::stack used in your project?
+A2. In infix_to_postfix() (operator stack) and evaluate_postfix() (operand
+    stack).
+
+Q3. What is an infix expression?
+A3. An expression where operators sit between operands (10 + 5 * 2).
+
+Q4. What is a postfix (RPN) expression?
+A4. An expression where operators follow operands (10 5 2 * +), requiring no
+    parentheses.
+
+Q5. What is tokenization?
+A5. Breaking a raw string into meaningful units (numbers, operators,
+    parentheses) while ignoring spaces.
+
+Q6. What container does tokenize() return?
+A6. std::vector<std::string>.
+
+Q7. What is operator precedence?
+A7. The priority rule deciding which operator evaluates first
+    (unary +/- > */ > +-).
+
+Q8. What is associativity?
+A8. The rule for equal-precedence operators: binary + - * / are left-to-right
+    (10 - 3 - 2 = 5); unary + - are right-to-left (--5 = 5).
+
+Q9. Why not use eval()?
+A9. The case study requires implementing stacks and parsing from scratch; C++
+    also has no built-in eval().
+
+Q10. What data type stores evaluated numbers?
+A10. double (IEEE-754 floating-point).
+
+Q11. How do you handle 10 + 5 * 2?
+A11. parse_term evaluates 5 * 2 = 10 before parse_expression adds 10 + 10 = 20.
+
+Q12. What happens on 5 / 0?
+A12. Both algorithms check right == 0.0 and throw ArithmeticEvalError.
+
+Q13. What happens on empty input ""?
+A13. tokenize() throws ParsingError.
+
+Q14. What happens on 2 & 3?
+A14. tokenize() throws TokenizationError for &.
+
+Q15. What compiler flags did you use?
+A15. g++ -std=c++17 -O2 -Wall -Wextra (zero warnings).
+
+--- INTERMEDIATE QUESTIONS (16-30) ---
+
+Q16. Explain the grammar used in Recursive Descent.
+A16. expression -> term ((+|-) term)*
+     term       -> factor ((*|/) factor)*
+     factor     -> (+|-) factor | number | (expression)
+
+Q17. How does the grammar enforce precedence?
+A17. Lower-precedence functions call higher-precedence functions, so */ finish
+     before +-.
+
+Q18. How does Recursive Descent enforce left-associativity?
+A18. Using while loops inside parse_expression() and parse_term() instead of
+     right-recursion.
+
+Q19. How does Recursive Descent catch "2 + 3 4"?
+A19. evaluate_recursive_descent() checks if (pos < tokens.size()) after
+     parse_expression() returns.
+
+Q20. How does parse_factor() handle "()"?
+A20. It checks pos + 1 < tokens.size() && tokens[pos + 1] == ")" and throws
+     ParsingError.
+
+Q21. How does Shunting-Yard distinguish unary - from binary -?
+A21. Using the expect_operand boolean flag; when true, - becomes "u-"
+     (precedence 3, right-associative).
+
+Q22. Why is u- right-associative?
+A22. So --5 evaluates as -(-(5)) = 5, and in infix_to_postfix() consecutive u-
+     operators are not popped prematurely.
+
+Q23. Why does evaluate_postfix() pop right before left?
+A23. Because the stack is LIFO: left was pushed first, right second.
+
+Q24. How does infix_to_postfix() detect "2 + * 3"?
+A24. When * arrives while expect_operand == true, it throws ParsingError.
+
+Q25. How does infix_to_postfix() detect "2 (3 + 1)"?
+A25. When ( arrives while expect_operand == false, it throws ParsingError.
+
+Q26. How do you prevent -0 in output?
+A26. format_number() sets if (std::abs(value) < 1e-12) value = 0.0.
+
+Q27. What are the three custom exception classes?
+A27. TokenizationError, ParsingError, and ArithmeticEvalError (all inheriting
+     from CalculatorError : std::runtime_error).
+
+Q28. How many test cases are in tests.cpp?
+A28. 34 test cases (7 Normal, 9 Boundary, 15 Invalid, 3 Stress), all passing.
+
+Q29. What timer did you use in benchmark.cpp?
+A29. std::chrono::steady_clock.
+
+Q30. Why are both algorithms O(n) in time?
+A30. Each token is scanned, pushed/popped, or visited a constant number of
+     times.
+
+--- CHALLENGING QUESTIONS (31-40) ---
+
+Q31. What is the worst-case space complexity of Recursive Descent?
+A31. O(n) call-stack frames when an expression has n/2 nested ((...)).
+
+Q32. When can Recursive Descent crash while Shunting-Yard succeeds?
+A32. On extreme nesting (thousands of '('), Recursive Descent can hit OS stack
+     overflow, whereas Shunting-Yard uses heap-allocated std::stack.
+
+Q33. Why did Shunting-Yard use 4.93 KB heap memory even on an 11-token input?
+A33. std::stack defaults to std::deque, which allocates ~4 KB internal memory
+     blocks upfront.
+
+Q34. How did you measure peak heap memory in C++ without external tools?
+A34. By overloading global operator new and operator delete in benchmark.cpp
+     with a 16-byte size header and tracking g_current_bytes / g_peak_bytes.
+
+Q35. Why is std::size_t& pos passed by reference in Recursive Descent?
+A35. So every recursive call advances the shared cursor across tokens without
+     copying the vector.
+
+Q36. Why does is_number_token() check parsed_chars == token.size() after stod?
+A36. To ensure the entire token is numeric and avoid partial parses.
+
+Q37. How did benchmark.cpp avoid accidental division by zero in random inputs?
+A37. All generated numbers are >= 1, and inside (a - b) it enforces a > b so
+     no sub-expression ever evaluates to 0.
+
+Q38. What happens if evaluate_postfix() finishes with 2 items on operand_stack?
+A38. It throws ParsingError("Malformed expression: invalid number of operands.").
+
+Q39. How would you add exponentiation ^ (right-associative, precedence 3)?
+A39. Add a parse_power() level between parse_term and parse_factor using
+     right-recursion for RD, and add ^ to is_right_associative() in
+     Shunting-Yard.
+
+Q40. Why did 1001 to 5001 tokens scale runtime by ~5.1x?
+A40. Because both algorithms have linear O(n) time complexity (0.0474 ->
+     0.2424 ms for RD; 0.0782 -> 0.4100 ms for SY).
+
+--------------------------------------------------------------------------------
+10. EXAMINER CROSS-QUESTIONS & HOW TO ANSWER
+--------------------------------------------------------------------------------
+Q: "If both are O(n), why is Recursive Descent faster?"
+Answer: "Big-O ignores constant factors. Recursive Descent evaluates in one pass
+        over the tokens, while Shunting-Yard makes two passes and allocates an
+        extra output vector and two std::stack (std::deque) containers."
+
+Q: "Can your Recursive Descent handle 100,000 nested parentheses?"
+Answer: "No, sir/ma'am—that is a known limitation of Recursive Descent because
+        it uses the OS call stack. In that scenario, Shunting-Yard is the better
+        choice because it uses heap memory."
+
+Q: "How do you know your test expected values aren't just copying one bug?"
+Answer: "In tests.cpp, every expected value is hardcoded from independent hand
+        calculation, and both algorithms are asserted separately against that
+        expected value."
+
+Q: "Why did you generate .svg graphs instead of .png?"
+Answer: "To keep the entire project 100% pure C++17 with zero external
+        dependencies—benchmark.cpp writes standard SVG vector charts directly."
+================================================================================
